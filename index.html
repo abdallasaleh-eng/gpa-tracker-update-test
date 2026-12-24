@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a1a1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GPA Tracker">
+<title>GPA Tracker — CUFE</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%231a1a1a'/><text y='72' x='10' font-size='65' font-family='monospace' fill='%23f5f0e8'>G</text></svg>">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='80' fill='%231a1a1a'/><text y='380' x='60' font-size='340' font-family='monospace' font-weight='bold' fill='%23f5f0e8'>G</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:#1a1a1a; --paper:#f5f0e8; --rule:#c8bfa8;
+  --accent:#c0392b; --safe:#27ae60; --warn:#e67e22;
+  --mono:'IBM Plex Mono',monospace; --sans:'IBM Plex Sans',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow-x:hidden;}
+body{background:#2a2a2a;font-family:var(--sans);min-height:100vh;}
+svg.ico{width:16px;height:16px;display:block;flex-shrink:0;}
+svg.ico-sm{width:12px;height:12px;display:block;flex-shrink:0;}
+
+/* TOPBAR */
+.topbar{position:sticky;top:0;z-index:100;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:space-between;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));box-shadow:0 2px 8px rgba(0,0,0,0.4);}
+.topbar-title{font-family:var(--mono);font-weight:700;font-size:15px;letter-spacing:0.5px;}
+.topbar-sub{font-family:var(--mono);font-size:9px;opacity:0.55;letter-spacing:1px;text-transform:uppercase;margin-top:2px;}
+.topbar-actions{display:flex;gap:8px;align-items:center;}
+.save-indicator{font-family:var(--mono);font-size:9px;letter-spacing:0.5px;color:var(--safe);opacity:0;transition:opacity 0.4s;display:flex;align-items:center;gap:3px;}
+.save-indicator.show{opacity:1;}
+.icon-btn{background:rgba(255,255,255,0.1);border:none;color:var(--paper);width:34px;height:34px;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background 0.15s;}
+.topbar-btn{background:rgba(255,255,255,0.14);border:none;color:var(--paper);height:34px;padding:0 10px;border-radius:6px;cursor:pointer;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:0.3px;display:flex;align-items:center;gap:5px;white-space:nowrap;transition:background 0.15s;}
+.topbar-btn:active{background:rgba(255,255,255,0.28);}
+.icon-btn:active{background:rgba(255,255,255,0.25);}
+
+/* INSTALL */
+.install-banner{background:#2d6a4f;color:white;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:11px;}
+.install-banner.hidden{display:none;}
+.install-banner-text{flex:1;line-height:1.4;}
+.install-btn{background:white;color:#2d6a4f;border:none;padding:6px 14px;font-family:var(--mono);font-size:11px;font-weight:700;cursor:pointer;border-radius:4px;white-space:nowrap;}
+.install-close{background:none;border:none;color:rgba(255,255,255,0.75);cursor:pointer;padding:4px;display:flex;align-items:center;justify-content:center;}
+.ios-instructions{background:#1a3a2a;color:white;padding:12px 16px;font-family:var(--mono);font-size:11px;line-height:1.7;display:none;}
+.ios-instructions.show{display:block;}
+.ios-instructions strong{color:#a8e6cf;}
+
+/* SUMMARY BAR — 2x2 grid */
+.summary-bar{background:var(--paper);border-bottom:2px solid var(--ink);padding:12px 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;}
+.sum-stat{display:flex;flex-direction:column;gap:2px;}
+.sum-label{font-family:var(--mono);font-size:8px;text-transform:uppercase;letter-spacing:0.8px;color:#888;}
+.sum-value{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--ink);line-height:1.1;}
+.sum-value.danger{color:var(--accent);}.sum-value.warn{color:var(--warn);}.sum-value.safe{color:var(--safe);}
+.sum-divider{grid-column:1/-1;height:1px;background:var(--rule);}
+.sum-label-goal{font-family:var(--mono);font-size:8px;text-transform:uppercase;letter-spacing:0.8px;color:#999;}
+.sum-value-goal{font-family:var(--mono);font-size:15px;font-weight:600;color:#666;line-height:1.1;}
+.sum-sub{font-family:var(--mono);font-size:8.5px;color:#888;margin-top:2px;}
+
+/* GPA PROGRESS BAR */
+.gpa-progress-wrap{background:var(--paper);padding:8px 16px 20px;border-bottom:1px solid var(--rule);}
+.gpa-progress-label{font-family:var(--mono);font-size:8px;color:#999;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:5px;display:flex;justify-content:space-between;}
+.gpa-bar-outer{height:8px;background:#ddd;border-radius:4px;position:relative;overflow:visible;}
+.gpa-bar-inner{height:100%;border-radius:4px;transition:width 0.35s,background 0.35s;background:var(--safe);}
+.gpa-tick{position:absolute;top:-5px;bottom:-5px;width:2px;border-radius:1px;}
+.gpa-tick::after{position:absolute;bottom:-15px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:7px;white-space:nowrap;letter-spacing:0.5px;}
+.gpa-tick-target{background:var(--accent);}
+.gpa-tick-target::after{content:'TARGET';color:var(--accent);}
+.gpa-tick-goal{background:#777;}
+.gpa-tick-goal::after{content:'GOAL';color:#777;}
+
+/* TARGET NOTICE */
+.target-notice{margin-top:20px;padding:7px 10px;border-radius:5px;font-family:var(--mono);font-size:10px;line-height:1.4;display:none;}
+.target-notice.show{display:block;}
+.target-notice.unreachable{background:#fce8e6;color:var(--accent);border:1px solid rgba(192,57,43,0.25);}
+.target-notice.reachable{background:#f0ebe0;color:#555;border:1px solid var(--rule);}
+
+/* CARDS */
+.subjects{padding:12px;display:flex;flex-direction:column;gap:12px;}
+.subject-card{background:var(--paper);border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.15);}
+.card-header{background:var(--ink);color:var(--paper);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.card-name-wrap{min-width:0;flex:1;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.card-name-input{font-family:var(--mono);font-weight:700;font-size:13px;letter-spacing:0.3px;text-transform:uppercase;color:var(--paper);background:transparent;border:none;border-bottom:1px solid transparent;outline:none;padding:1px 2px;min-width:80px;width:100%;max-width:210px;transition:border-color 0.15s;}
+.card-name-input::placeholder{color:rgba(245,240,232,0.45);text-transform:none;font-weight:400;}
+.card-name-input:hover,.card-name-input:focus{border-bottom-color:rgba(245,240,232,0.55);}
+.card-pills{display:flex;gap:4px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;}
+.pill{font-family:var(--mono);font-size:9px;padding:3px 6px;border-radius:3px;letter-spacing:0.2px;line-height:1.1;}
+.pill-cr{background:rgba(255,255,255,0.12);}
+.pill-tgt-select{background:rgba(255,255,255,0.22);color:var(--paper);border:none;border-radius:3px;font-family:var(--mono);font-size:9px;font-weight:700;padding:3px 5px;letter-spacing:0.2px;line-height:1.1;cursor:pointer;outline:none;-webkit-appearance:none;appearance:none;text-align:center;}
+.pill-tgt-select:hover,.pill-tgt-select:focus{background:rgba(255,255,255,0.34);}
+.pill-tgt-select option{background:var(--ink);color:var(--paper);}
+.pill-max{background:rgba(255,255,255,0.08);}
+.pill-retake{background:rgba(230,126,34,0.35);color:#ffd2a6;font-size:8px;}
+.card-edit-btn{background:rgba(255,255,255,0.1);border:none;color:var(--paper);width:28px;height:28px;border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.card-edit-btn.active{background:rgba(255,200,0,0.32);}
+.card-body{padding:12px 14px;}
+
+/* SLOTS */
+.slots-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 8px;margin-bottom:10px;}
+@media (max-width:420px){.slots-grid{grid-template-columns:repeat(2,1fr);}}
+.slot{display:flex;flex-direction:column;gap:3px;position:relative;}
+.slot-label-wrap{display:flex;align-items:center;justify-content:center;min-height:16px;}
+.slot-label{font-family:var(--mono);font-size:8px;color:#888;text-transform:uppercase;letter-spacing:0.5px;text-align:center;cursor:default;}
+.edit-mode .slot-label{cursor:pointer;color:#444;border-bottom:1px dashed #aaa;}
+.slot-input{border:none;border-bottom:1.5px solid #ccc;background:transparent;width:100%;text-align:center;font-family:var(--mono);font-size:18px;font-weight:700;color:var(--ink);padding:4px 0 2px;outline:none;-webkit-appearance:none;appearance:none;}
+.slot-input:focus{border-bottom-color:var(--ink);}
+.slot-sub{font-family:var(--mono);font-size:7.5px;color:#aaa;text-align:center;}
+.slot-remove-btn{display:none;position:absolute;top:-3px;right:-2px;background:var(--accent);border:none;color:white;width:18px;height:18px;border-radius:50%;cursor:pointer;align-items:center;justify-content:center;}
+.edit-mode .slot-remove-btn{display:flex;}
+
+/* INLINE ADD SOURCE */
+.add-source-row{display:none;margin-bottom:10px;}
+.edit-mode .add-source-row{display:flex;gap:6px;}
+.add-source-input{flex:1;background:#fff;border:1px solid var(--rule);border-radius:6px;padding:7px 10px;font-family:var(--mono);font-size:11px;color:var(--ink);outline:none;}
+.add-source-input:focus{border-color:var(--ink);}
+.add-source-btn{display:flex;align-items:center;justify-content:center;gap:4px;background:var(--ink);color:var(--paper);border:none;border-radius:6px;padding:7px 12px;cursor:pointer;font-family:var(--mono);font-size:10px;font-weight:700;white-space:nowrap;}
+
+/* CARD FOOTER */
+.card-footer{border-top:1px dashed var(--rule);padding-top:10px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.cf-stat{display:flex;flex-direction:column;gap:1px;}
+.cf-label{font-family:var(--mono);font-size:7.5px;color:#999;text-transform:uppercase;letter-spacing:0.5px;}
+.cf-value{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--ink);}
+.cf-value.danger{color:var(--accent);}.cf-value.warn{color:var(--warn);}.cf-value.safe{color:var(--safe);}
+.budget-bar-wrap{margin-top:10px;height:5px;background:#e0d8cc;border-radius:3px;overflow:hidden;}
+.budget-bar{height:100%;border-radius:3px;background:var(--safe);transition:width 0.3s,background 0.3s;}
+
+/* HISTORY & TREND */
+.history-card{margin:0 12px 12px;background:var(--paper);border-radius:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.1);display:none;}
+.history-card.show{display:block;}
+.history-header{background:#333;color:#e0d8cc;padding:7px 12px;font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:1px;display:flex;justify-content:space-between;align-items:center;}
+.history-body{padding:10px 12px;}
+.trend-svg{width:100%;height:110px;display:block;margin-bottom:8px;}
+.hist-list{display:flex;flex-direction:column;gap:5px;}
+.hist-row{display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:10px;padding:5px 8px;background:rgba(0,0,0,0.04);border-radius:4px;}
+.hist-del{background:none;border:none;color:var(--accent);cursor:pointer;padding:2px;display:flex;align-items:center;}
+
+/* GRADE REF */
+.grade-ref{margin:0 12px 12px;background:var(--paper);border-radius:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.1);}
+.grade-ref-header{background:#333;color:#ccc;padding:6px 12px;font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:1px;}
+.grade-ref-grid{display:grid;grid-template-columns:repeat(4,1fr);}
+.gri{padding:6px 8px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);font-family:var(--mono);font-size:9px;color:#666;}
+.gri strong{display:block;font-size:12px;color:var(--ink);}
+
+/* SETTINGS DRAWER */
+.drawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;opacity:0;pointer-events:none;transition:opacity 0.25s;}
+.drawer-overlay.open{opacity:1;pointer-events:all;}
+.drawer{position:fixed;bottom:0;left:0;right:0;z-index:201;background:var(--paper);border-radius:16px 16px 0 0;max-height:88vh;display:flex;flex-direction:column;transform:translateY(100%);transition:transform 0.3s cubic-bezier(.4,0,.2,1);padding-bottom:max(12px,env(safe-area-inset-bottom));}
+.drawer.open{transform:translateY(0);}
+.drawer-head{flex-shrink:0;border-bottom:1px solid var(--rule);}
+.drawer-handle{width:40px;height:4px;background:#ccc;border-radius:2px;margin:10px auto 0;}
+.drawer-title{font-family:var(--mono);font-weight:700;font-size:14px;padding:12px 16px 10px;display:flex;align-items:center;justify-content:space-between;}
+.drawer-title-left{display:flex;align-items:center;gap:6px;}
+.drawer-close-x{background:none;border:none;color:#666;cursor:pointer;padding:4px;display:flex;align-items:center;}
+.drawer-scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;}
+.drawer-section{padding:14px 16px;border-bottom:1px solid var(--rule);}
+.drawer-section-title{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#888;margin-bottom:10px;}
+
+/* Portal import */
+.portal-box{width:100%;min-height:66px;background:white;border:1px solid var(--rule);border-radius:6px;padding:8px;font-family:var(--mono);font-size:11px;color:var(--ink);resize:vertical;outline:none;margin-bottom:8px;}
+.portal-box:focus{border-color:var(--ink);}
+.helper-text{font-family:var(--mono);font-size:9.5px;color:#777;line-height:1.45;margin-bottom:8px;}
+
+/* Setting rows */
+.setting-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.setting-row:last-child{margin-bottom:0;}
+.setting-label{font-family:var(--mono);font-size:11px;color:#555;flex:1;}
+.setting-input{border:none;border-bottom:1.5px solid #ccc;background:transparent;font-family:var(--mono);font-size:13px;font-weight:600;color:var(--ink);padding:3px 0;outline:none;text-align:right;width:90px;}
+.setting-input:focus{border-bottom-color:var(--ink);}
+.setting-input[readonly]{color:#888;border-bottom-style:dashed;}
+.setting-input.wide{width:130px;text-align:right;}
+
+/* Subject drawer cards */
+.subj-card{background:white;border-radius:6px;padding:12px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,0.08);}
+.subj-card:last-child{margin-bottom:0;}
+.subj-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;}
+.subj-card-name{font-family:var(--mono);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:0.3px;color:var(--ink);overflow-wrap:anywhere;}
+.subj-delete-btn{background:#fce8e6;border:none;color:var(--accent);font-size:10px;padding:4px 8px;border-radius:4px;cursor:pointer;font-family:var(--mono);font-weight:700;display:flex;align-items:center;gap:3px;flex-shrink:0;}
+.subj-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.subj-row:last-child{margin-bottom:0;}
+.subj-lbl{font-family:var(--mono);font-size:10px;color:#888;width:65px;flex-shrink:0;}
+.subj-val{flex:1;border:none;border-bottom:1px solid #e0e0e0;background:transparent;font-family:var(--mono);font-size:12px;font-weight:600;color:var(--ink);padding:3px 0;outline:none;}
+.subj-val:focus{border-bottom-color:var(--ink);}
+.grade-sel{flex:1;border:none;border-bottom:1px solid #e0e0e0;background:transparent;font-family:var(--mono);font-size:12px;color:var(--ink);padding:3px 0;outline:none;}
+.retake-wrap{display:flex;align-items:center;gap:8px;flex:1;font-family:var(--mono);font-size:11px;color:#555;}
+
+/* Inline Add Subject */
+.add-subj-row{display:flex;gap:8px;margin-top:12px;}
+.add-subj-input{flex:1;background:white;border:1px solid var(--rule);border-radius:6px;padding:9px 10px;font-family:var(--mono);font-size:12px;color:var(--ink);outline:none;}
+.add-subj-input:focus{border-color:var(--ink);}
+
+/* Action buttons */
+.btn-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
+.action-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:11px;border:none;border-radius:6px;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:0.4px;cursor:pointer;text-transform:uppercase;margin-bottom:8px;}
+.action-btn:last-child{margin-bottom:0;}
+.btn-grid-2 .action-btn{margin-bottom:0;}
+.btn-primary{background:var(--ink);color:var(--paper);}
+.btn-safe{background:#eafaf1;color:#1e8449;border:1px solid rgba(39,174,96,0.2);}
+.btn-danger{background:#fce8e6;color:var(--accent);border:1px solid rgba(192,57,43,0.2);}
+.btn-warn{background:#fef5e7;color:#c26711;border:1px solid rgba(230,126,34,0.25);}
+.btn-neutral{background:#e9e3d5;color:var(--ink);}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(70px);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:20px;font-family:var(--mono);font-size:11px;letter-spacing:0.4px;transition:transform 0.3s;z-index:999;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,0.3);}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.bottom-spacer{height:max(24px,env(safe-area-inset-bottom));}
+
+@media print{
+  .topbar,.install-banner,.ios-instructions,.drawer,.drawer-overlay,.toast,.card-edit-btn,.add-source-row,.slot-remove-btn,.hist-del,.bottom-spacer{display:none!important;}
+  body{background:white;}
+  .summary-bar,.gpa-progress-wrap,.grade-ref,.history-card{border:1px solid #ccc;box-shadow:none;margin:0 0 8px;}
+  .subjects{padding:0;gap:8px;}
+  .subject-card{box-shadow:none;border:1px solid #999;border-radius:0;break-inside:avoid;}
+  .card-header{background:#f0f0f0!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .pill{border:1px solid #999;color:#000!important;background:transparent!important;}
+  .slot-input{border-bottom:1px solid #bbb;}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div class="topbar-title">Mark Loss Tracker</div>
+    <div class="topbar-sub" id="topbar-sub">CUFE · Active Term</div>
+  </div>
+  <div class="topbar-actions">
+    <span class="save-indicator" id="save-ind">
+      <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      SAVED
+    </span>
+    <button class="topbar-btn" onclick="newSemester()" title="Save current semester and start 6 blank subjects" aria-label="New Semester">
+      <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      New Semester
+    </button>
+    <button class="icon-btn" onclick="openDrawer()" title="Settings" aria-label="Settings">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+    <button class="icon-btn" onclick="window.print()" title="Print / Save PDF" aria-label="Print">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+    </button>
+  </div>
+</div>
+
+<div class="install-banner hidden" id="install-banner">
+  <div class="install-banner-text"><strong>Add to Home Screen</strong><br>Works offline after install</div>
+  <button class="install-btn" id="install-btn">Install</button>
+  <button class="install-close" id="install-close" aria-label="Close">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </button>
+</div>
+<div class="ios-instructions" id="ios-instructions">
+  To add to home screen on iOS:<br>
+  1. Tap <strong>Share</strong> at the bottom of Safari<br>
+  2. Tap <strong>"Add to Home Screen"</strong> → <strong>Add</strong>
+  <button onclick="document.getElementById('ios-instructions').classList.remove('show')" style="margin-top:8px;display:block;background:rgba(255,255,255,0.15);border:none;color:white;padding:5px 12px;font-family:var(--mono);font-size:10px;cursor:pointer;border-radius:4px;">Dismiss</button>
+</div>
+
+<!-- SUMMARY BAR: 2x2 -->
+<div class="summary-bar">
+  <div class="sum-stat">
+    <div class="sum-label">Projected Term GPA</div>
+    <div class="sum-value" id="proj-gpa">—</div>
+    <div class="sum-sub" id="term-cr-sub">0 CR this term</div>
+  </div>
+  <div class="sum-stat">
+    <div class="sum-label">Projected Cum. GPA</div>
+    <div class="sum-value" id="cum-gpa">—</div>
+    <div class="sum-sub" id="last-term-sub">Last Term: —</div>
+  </div>
+  <div class="sum-divider"></div>
+  <div class="sum-stat">
+    <div class="sum-label-goal">Goal Term GPA</div>
+    <div class="sum-value-goal" id="goal-gpa">—</div>
+  </div>
+  <div class="sum-stat">
+    <div class="sum-label-goal">Over Budget</div>
+    <div class="sum-value" id="over-budget" style="font-size:16px;">0</div>
+  </div>
+</div>
+
+<!-- GPA PROGRESS BAR -->
+<div class="gpa-progress-wrap">
+  <div class="gpa-progress-label"><span>0.0</span><span>TERM GPA PROGRESS</span><span>4.0</span></div>
+  <div class="gpa-bar-outer">
+    <div class="gpa-bar-inner" id="gpa-bar" style="width:0%"></div>
+    <div class="gpa-tick gpa-tick-goal" id="gpa-tick-goal" style="left:89%"></div>
+    <div class="gpa-tick gpa-tick-target" id="gpa-tick-target" style="left:89%"></div>
+  </div>
+  <div class="target-notice" id="target-notice"></div>
+</div>
+
+<div class="subjects" id="subjects-container"></div>
+
+<!-- TERM HISTORY & TREND -->
+<div class="history-card" id="history-card">
+  <div class="history-header">
+    <span>Completed Terms History</span>
+    <span id="hist-count">0 terms</span>
+  </div>
+  <div class="history-body">
+    <svg class="trend-svg" id="trend-svg" viewBox="0 0 320 110" preserveAspectRatio="none"></svg>
+    <div class="hist-list" id="hist-list"></div>
+  </div>
+</div>
+
+<div class="grade-ref">
+  <div class="grade-ref-header">Grade Scale · CUFE</div>
+  <div class="grade-ref-grid">
+    <div class="gri"><strong>A+</strong>≥97%·4.0</div>
+    <div class="gri"><strong>A</strong>93–96%·4.0</div>
+    <div class="gri"><strong>A−</strong>89–92%·3.7</div>
+    <div class="gri"><strong>B+</strong>84–88%·3.3</div>
+    <div class="gri"><strong>B</strong>80–83%·3.0</div>
+    <div class="gri"><strong>B−</strong>76–79%·2.7</div>
+    <div class="gri"><strong>C+</strong>73–75%·2.3</div>
+    <div class="gri"><strong>C</strong>70–72%·2.0</div>
+    <div class="gri"><strong>C−</strong>67–69%·1.7</div>
+    <div class="gri"><strong>D+</strong>64–66%·1.3</div>
+    <div class="gri"><strong>D</strong>60–63%·1.0</div>
+    <div class="gri"><strong>F</strong>&lt;60%·0.0</div>
+  </div>
+</div>
+
+<div class="bottom-spacer"></div>
+<div class="toast" id="toast"></div>
+
+<!-- SETTINGS DRAWER -->
+<div class="drawer-overlay" id="drawer-overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div class="drawer-handle"></div>
+    <div class="drawer-title">
+      <span class="drawer-title-left">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings
+      </span>
+      <button class="drawer-close-x" onclick="closeDrawer()" aria-label="Close settings">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="drawer-scroll">
+    <div class="drawer-section">
+      <div class="drawer-section-title">Paste from CUFE Portal</div>
+      <div class="helper-text">Paste the 3 lines from the portal (Cumulative GPA, Last Term GPA, Total Credits). A Last Term GPA of <code>-1</code> is treated as first term.</div>
+      <textarea class="portal-box" id="portal-paste" placeholder="Cumulative GPA = 2.69&#10;Last Term GPA = -1&#10;Total Credits = 17"></textarea>
+      <button class="action-btn btn-neutral" onclick="importFromPortal()">Parse &amp; Apply Portal Values</button>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Academic Standing &amp; Target</div>
+      <div class="setting-row">
+        <span class="setting-label">Active Term Label</span>
+        <input class="setting-input wide" type="text" id="s-label" placeholder="Year 1 · Term 2" oninput="applySettings()">
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Prior Cumulative GPA</span>
+        <input class="setting-input" type="number" id="s-cumgpa" step="0.001" min="0" max="4" oninput="applySettings()">
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Prior Total Credits</span>
+        <input class="setting-input" type="number" id="s-priorcr" step="1" min="0" max="300" oninput="applySettings()">
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Last Term GPA (-1 = none)</span>
+        <input class="setting-input" type="number" id="s-lastgpa" step="0.001" min="-1" max="4" oninput="applySettings()">
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Active Term Credits (auto)</span>
+        <input class="setting-input" type="number" id="s-termcr" readonly>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Target Cumulative GPA</span>
+        <input class="setting-input" type="number" id="s-target" step="0.001" min="0" max="4" oninput="applySettings()">
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Subjects</div>
+      <div id="subj-settings-list"></div>
+      <div class="add-subj-row">
+        <input class="add-subj-input" type="text" id="new-subj-name" placeholder="New subject name..." onkeydown="if(event.key==='Enter')addSubject()">
+        <button class="add-source-btn" onclick="addSubject()">
+          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add
+        </button>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Backup &amp; Sync</div>
+      <div class="btn-grid-2">
+        <button class="action-btn btn-neutral" onclick="exportJSON()">Export JSON</button>
+        <button class="action-btn btn-neutral" onclick="document.getElementById('import-file').click()">Import JSON</button>
+      </div>
+      <input type="file" id="import-file" accept=".json,application/json" style="display:none" onchange="importJSON(event)">
+      <button class="action-btn btn-neutral" onclick="copySyncLink()">Copy Shareable Sync Link</button>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Actions</div>
+      <button class="action-btn btn-safe" onclick="archiveTerm()">Finish Term &amp; Roll Into Cumulative</button>
+      <button class="action-btn btn-warn" onclick="resetMarks()">Clear All Mark Entries</button>
+      <button class="action-btn btn-danger" onclick="resetEverything()">Reset Everything to Defaults</button>
+      <button class="action-btn btn-primary" onclick="closeDrawer()">Done</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── CONSTANTS ────────────────────────────────────────────
+const STORAGE_KEY = 'cufe_tracker_v6';
+const LEGACY_KEY  = 'cufe_tracker_v5';
+const GRADE_OPTIONS = ["A+","A","A−","B+","B","B−","C+","C","C−","D+","D","F"];
+const GRADE_POINTS  = {"A+":4.0,"A":4.0,"A−":3.7,"B+":3.3,"B":3.0,"B−":2.7,"C+":2.3,"C":2.0,"C−":1.7,"D+":1.3,"D":1.0,"F":0.0};
+const GRADE_MIN     = {"A+":97,"A":93,"A−":89,"B+":84,"B":80,"B−":76,"C+":73,"C":70,"C−":67,"D+":64,"D":60,"F":0};
+const GRADE_THRESHOLDS = [
+  {grade:"A+",points:4.0,min:97},{grade:"A",points:4.0,min:93},{grade:"A−",points:3.7,min:89},
+  {grade:"B+",points:3.3,min:84},{grade:"B",points:3.0,min:80},{grade:"B−",points:2.7,min:76},
+  {grade:"C+",points:2.3,min:73},{grade:"C",points:2.0,min:70},{grade:"C−",points:1.7,min:67},
+  {grade:"D+",points:1.3,min:64},{grade:"D",points:1.0,min:60},{grade:"F",points:0.0,min:0},
+];
+
+const DEFAULT_SOURCES = ["Quiz 1","Quiz 2","Midterm","Final"];
+const DEFAULT_SUBJECTS = [
+  {name:"Calculus 2", credits:3, targetGrade:"B+", retake:false, oldGrade:"F", sources:[...DEFAULT_SOURCES]},
+  {name:"Dynamics",   credits:3, targetGrade:"B+", retake:false, oldGrade:"F", sources:[...DEFAULT_SOURCES]},
+  {name:"Physics 2",  credits:3, targetGrade:"B",  retake:false, oldGrade:"F", sources:[...DEFAULT_SOURCES]},
+  {name:"Production", credits:3, targetGrade:"A+", retake:false, oldGrade:"F", sources:[...DEFAULT_SOURCES]},
+  {name:"Chemistry",  credits:2, targetGrade:"A",  retake:false, oldGrade:"F", sources:[...DEFAULT_SOURCES]},
+  {name:"Societal",   credits:2, targetGrade:"A−", retake:false, oldGrade:"F", sources:[...DEFAULT_SOURCES]},
+];
+const DEFAULT_TERM = {label:"Year 1 · Term 2", cumGpa:2.690, priorCr:17, lastTermGpa:-1, target:3.325};
+
+// ─── HELPERS ──────────────────────────────────────────────
+function clamp(v, min, max) {
+  if (!Number.isFinite(v)) return min;
+  return Math.min(max, Math.max(min, v));
+}
+function fmt3(n) {
+  const r = Math.round((n + Number.EPSILON) * 1000) / 1000;
+  return r.toFixed(3);
+}
+function esc(str) {
+  return String(str ?? '').replace(/[&<>"']/g, ch => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[ch]));
+}
+function deepCopy(o) { return JSON.parse(JSON.stringify(o)); }
+function maxLost(grade) { return 100 - (GRADE_MIN[grade] ?? 0); }
+function getGradeInfo(pct) {
+  for (const t of GRADE_THRESHOLDS) { if (pct >= t.min) return t; }
+  return GRADE_THRESHOLDS[GRADE_THRESHOLDS.length - 1];
+}
+function normalizeSubject(s) {
+  return {
+    name: String(s?.name ?? '').trim(),
+    credits: Math.round(clamp(parseInt(s?.credits, 10) || 1, 1, 10)),
+    targetGrade: GRADE_OPTIONS.includes(s?.targetGrade) ? s.targetGrade : 'B',
+    retake: Boolean(s?.retake),
+    oldGrade: GRADE_OPTIONS.includes(s?.oldGrade) ? s.oldGrade : 'F',
+    sources: Array.isArray(s?.sources) && s.sources.length ? s.sources.map(x => String(x || 'Item').trim() || 'Item') : [...DEFAULT_SOURCES]
+  };
+}
+function normalizeState(raw) {
+  const subjects = Array.isArray(raw?.subjects) && raw.subjects.length
+    ? raw.subjects.map(normalizeSubject)
+    : deepCopy(DEFAULT_SUBJECTS);
+  const t = raw?.term || {};
+  const cumGpa  = clamp(parseFloat(t.cumGpa ?? t.t1gpa ?? DEFAULT_TERM.cumGpa), 0, 4);
+  const priorCr = Math.round(clamp(parseFloat(t.priorCr ?? t.t1cr ?? DEFAULT_TERM.priorCr), 0, 300));
+  const rawLast = t.lastTermGpa;
+  const lastTermGpa = (rawLast === undefined || rawLast === null || rawLast === '' || Number(rawLast) < 0)
+    ? -1
+    : clamp(parseFloat(rawLast), 0, 4);
+  const target = clamp(parseFloat(t.target ?? DEFAULT_TERM.target), 0, 4);
+  const label = String(t.label || DEFAULT_TERM.label).trim() || DEFAULT_TERM.label;
+  const history = Array.isArray(raw?.history) ? raw.history.map(h => ({
+    label: String(h?.label || 'Term'),
+    termGpa: clamp(parseFloat(h?.termGpa) || 0, 0, 4),
+    cumGpa: clamp(parseFloat(h?.cumGpa) || 0, 0, 4),
+    termCr: Math.round(clamp(parseFloat(h?.termCr) || 0, 0, 60)),
+    totalCr: Math.round(clamp(parseFloat(h?.totalCr) || 0, 0, 360))
+  })) : [];
+  return {
+    subjects,
+    term: {label, cumGpa, priorCr, lastTermGpa, target},
+    marks: (raw?.marks && typeof raw.marks === 'object') ? raw.marks : {},
+    history
+  };
+}
+
+// ─── STATE ────────────────────────────────────────────────
+let ST = normalizeState({});
+let editingIdx = null;
+
+function activeCredits() {
+  return ST.subjects.reduce((sum, s) => sum + s.credits, 0);
+}
+function computeGoalGPA() {
+  let qp = 0, cr = 0;
+  ST.subjects.forEach(s => {
+    qp += (GRADE_POINTS[s.targetGrade] || 0) * s.credits;
+    cr += s.credits;
+  });
+  return cr > 0 ? qp / cr : 0;
+}
+function computeCumulative(termQP, termCr, retakeReplacedQP, retakeCr) {
+  const priorCr = ST.term.priorCr;
+  const priorQP = ST.term.cumGpa * priorCr;
+  // Subtract replaced old grade quality points & avoid double-counting credits for retakes
+  const effectiveRetakeCr = Math.min(retakeCr, priorCr);
+  const adjPriorQP = Math.max(0, priorQP - retakeReplacedQP);
+  const totalCr = (priorCr - effectiveRetakeCr) + termCr;
+  return totalCr > 0 ? (adjPriorQP + termQP) / totalCr : 0;
+}
+
+// ─── PERSISTENCE ──────────────────────────────────────────
+function load() {
+  try {
+    const rawV6 = localStorage.getItem(STORAGE_KEY);
+    if (rawV6) {
+      ST = normalizeState(JSON.parse(rawV6));
+    } else {
+      const rawV5 = localStorage.getItem(LEGACY_KEY);
+      if (rawV5) {
+        ST = normalizeState(JSON.parse(rawV5));
+        save(true);
+      } else {
+        ST = normalizeState({subjects: DEFAULT_SUBJECTS, term: DEFAULT_TERM, marks: {}, history: []});
+      }
+    }
+  } catch {
+    ST = normalizeState({subjects: DEFAULT_SUBJECTS, term: DEFAULT_TERM, marks: {}, history: []});
+  }
+}
+
+function save(silent) {
+  collectMarks();
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(ST));
+    if (!silent) {
+      const el = document.getElementById('save-ind');
+      el.classList.add('show');
+      clearTimeout(window._saveTimer);
+      window._saveTimer = setTimeout(() => el.classList.remove('show'), 1400);
+    }
+  } catch {}
+}
+
+function checkHashImport() {
+  const h = window.location.hash || '';
+  if (!h.startsWith('#data=')) return;
+  try {
+    const b64 = decodeURIComponent(h.slice(6));
+    const json = decodeURIComponent(escape(atob(b64)));
+    const parsed = JSON.parse(json);
+    if (confirm('Found GPA Tracker data in this link. Replace your current local data with it?')) {
+      ST = normalizeState(parsed);
+      save(true);
+      renderCards();
+      renderHistory();
+      showToast('Synced from link');
+    }
+  } catch {
+    showToast('Invalid sync link');
+  } finally {
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+}
+
+// ─── COLLECT MARKS FROM DOM ───────────────────────────────
+function collectMarks() {
+  ST.subjects.forEach((subj, idx) => {
+    ST.marks[idx] = ST.marks[idx] || {};
+    subj.sources.forEach((_, s) => {
+      const el = document.getElementById(`slot-${idx}-${s}`);
+      if (el) {
+        const raw = el.value;
+        if (raw === '') { ST.marks[idx][s] = ''; return; }
+        const val = clamp(parseFloat(raw), 0, 100);
+        if (Number(raw) !== val) el.value = String(val);
+        ST.marks[idx][s] = String(val);
+      }
+    });
+  });
+}
+
+// ─── UPDATE STATS ─────────────────────────────────────────
+function update() {
+  const targetCum = clamp(parseFloat(ST.term.target) || 0, 0, 4);
+  const priorCr   = ST.term.priorCr;
+  const priorGPA  = ST.term.cumGpa;
+  const lastGPA   = ST.term.lastTermGpa;
+
+  let totalQP = 0, totalCr = 0, overBudget = 0;
+  let retakeReplacedQP = 0, retakeCr = 0;
+
+  ST.subjects.forEach((subj, idx) => {
+    let lost = 0;
+    subj.sources.forEach((_, s) => {
+      const el = document.getElementById(`slot-${idx}-${s}`);
+      if (!el || el.value === '') return;
+      const v = clamp(parseFloat(el.value), 0, 100);
+      if (String(v) !== el.value && el.value !== `${v}.`) el.value = String(v);
+      lost += v;
+    });
+    lost = clamp(lost, 0, 100);
+
+    const ml   = maxLost(subj.targetGrade);
+    const pct  = clamp(100 - lost, 0, 100);
+    const gi   = getGradeInfo(pct);
+    const rem  = ml - lost;
+    const over = lost > ml;
+    if (over) overBudget++;
+
+    const lEl = document.getElementById(`lost-${idx}`);
+    const rEl = document.getElementById(`rem-${idx}`);
+    const gEl = document.getElementById(`grade-${idx}`);
+    const bEl = document.getElementById(`bar-${idx}`);
+
+    const mpEl = document.getElementById(`maxpill-${idx}`);
+    if (mpEl) mpEl.textContent = `−${ml} max`;
+    if (lEl) lEl.textContent = lost.toFixed(1);
+    if (rEl) {
+      rEl.textContent = over ? 'OVER!' : rem.toFixed(1);
+      rEl.className = `cf-value ${over ? 'danger' : rem <= 3 ? 'warn' : 'safe'}`;
+    }
+    if (gEl) {
+      gEl.textContent = `${gi.grade} (${pct.toFixed(0)}%)`;
+      const tPts = GRADE_POINTS[subj.targetGrade] || 0;
+      gEl.className = `cf-value ${over || gi.points < tPts ? 'danger' : gi.grade === subj.targetGrade ? 'safe' : 'warn'}`;
+    }
+    if (bEl) {
+      const bp = ml > 0 ? Math.min(100, (lost / ml) * 100) : (lost > 0 ? 100 : 0);
+      bEl.style.width = bp + '%';
+      bEl.style.background = over ? '#c0392b' : bp > 75 ? '#e67e22' : '#27ae60';
+    }
+
+    totalQP += gi.points * subj.credits;
+    totalCr += subj.credits;
+    if (subj.retake && priorCr > 0) {
+      retakeCr += subj.credits;
+      retakeReplacedQP += (GRADE_POINTS[subj.oldGrade] || 0) * subj.credits;
+    }
+  });
+
+  const projTermGPA = totalCr > 0 ? totalQP / totalCr : 0;
+  const goalTermGPA = computeGoalGPA();
+  const projCumGPA  = computeCumulative(totalQP, totalCr, retakeReplacedQP, retakeCr);
+  const maxCumGPA   = computeCumulative(4.0 * totalCr, totalCr, retakeReplacedQP, retakeCr);
+
+  // Required term GPA to hit target cumulative GPA
+  const effectiveRetakeCr = Math.min(retakeCr, priorCr);
+  const finalTotalCr = (priorCr - effectiveRetakeCr) + totalCr;
+  const adjPriorQP = Math.max(0, priorGPA * priorCr - retakeReplacedQP);
+  const reqTermGPA = totalCr > 0 ? (targetCum * finalTotalCr - adjPriorQP) / totalCr : 0;
+
+  // Update header & summary
+  const subEl = document.getElementById('topbar-sub');
+  if (subEl) subEl.textContent = `CUFE · ${ST.term.label}`;
+
+  const pEl = document.getElementById('proj-gpa');
+  const aEl = document.getElementById('cum-gpa');
+  const gEl = document.getElementById('goal-gpa');
+  const oEl = document.getElementById('over-budget');
+  const tcrSub = document.getElementById('term-cr-sub');
+  const lastSub = document.getElementById('last-term-sub');
+  const bEl = document.getElementById('gpa-bar');
+  const tTickEl = document.getElementById('gpa-tick-target');
+  const gTickEl = document.getElementById('gpa-tick-goal');
+  const noticeEl = document.getElementById('target-notice');
+  const sTermCr = document.getElementById('s-termcr');
+
+  if (sTermCr) sTermCr.value = totalCr;
+  if (tcrSub) tcrSub.textContent = `${totalCr} CR this term`;
+  if (lastSub) lastSub.textContent = lastGPA < 0 || priorCr === 0 ? 'First term (no prior GPA)' : `Last Term: ${fmt3(lastGPA)}`;
+
+  if (pEl) {
+    pEl.textContent = fmt3(projTermGPA);
+    pEl.className = `sum-value ${projTermGPA >= goalTermGPA ? 'safe' : projTermGPA >= goalTermGPA * 0.95 ? 'warn' : 'danger'}`;
+  }
+  if (aEl) aEl.textContent = fmt3(projCumGPA);
+  if (gEl) gEl.textContent = fmt3(goalTermGPA);
+  if (oEl) {
+    oEl.textContent = overBudget;
+    oEl.className = `sum-value ${overBudget > 0 ? 'danger' : 'safe'}`;
+    oEl.style.fontSize = '16px';
+  }
+  if (bEl) {
+    bEl.style.width = Math.min(100, (projTermGPA / 4) * 100) + '%';
+    bEl.style.background = projTermGPA >= goalTermGPA ? '#27ae60' : projTermGPA >= goalTermGPA * 0.95 ? '#e67e22' : '#c0392b';
+  }
+  if (gTickEl) gTickEl.style.left = Math.min(99, Math.max(1, (goalTermGPA / 4) * 100)) + '%';
+  if (tTickEl) tTickEl.style.left = Math.min(99, Math.max(1, (reqTermGPA / 4) * 100)) + '%';
+
+  if (noticeEl) {
+    if (totalCr === 0) {
+      noticeEl.className = 'target-notice';
+    } else if (reqTermGPA > 4.0001) {
+      noticeEl.className = 'target-notice show unreachable';
+      noticeEl.textContent = `Target ${fmt3(targetCum)} is unreachable this term (max possible: ${fmt3(maxCumGPA)}; would need ${fmt3(reqTermGPA)} term GPA).`;
+    } else if (reqTermGPA > 0) {
+      noticeEl.className = 'target-notice show reachable';
+      noticeEl.textContent = `To hit ${fmt3(targetCum)} cumulative, you need ${fmt3(reqTermGPA)} term GPA (max possible: ${fmt3(maxCumGPA)}).`;
+    } else {
+      noticeEl.className = 'target-notice show reachable';
+      noticeEl.textContent = `Target ${fmt3(targetCum)} is already secured based on your prior cumulative GPA.`;
+    }
+  }
+}
+
+// ─── RENDER CARDS ─────────────────────────────────────────
+function renderCards() {
+  const container = document.getElementById('subjects-container');
+  container.innerHTML = '';
+
+  ST.subjects.forEach((subj, idx) => {
+    const ml = maxLost(subj.targetGrade);
+    const urgency = ml <= 3 ? 'danger' : ml <= 7 ? 'warn' : 'safe';
+    const isEditing = editingIdx === idx;
+
+    const card = document.createElement('div');
+    card.className = 'subject-card';
+    card.id = `card-${idx}`;
+
+    const slotsHTML = subj.sources.map((src, s) => `
+      <div class="slot">
+        <div class="slot-label-wrap">
+          <span class="slot-label" onclick="renameSource(${idx},${s})">${esc(src)}</span>
+        </div>
+        <input class="slot-input" type="number" inputmode="decimal"
+          min="0" max="100" step="0.5" id="slot-${idx}-${s}" placeholder="0"
+          oninput="update();save()">
+        <div class="slot-sub">lost</div>
+        <button class="slot-remove-btn" onclick="removeSource(${idx},${s})" aria-label="Remove grading type">
+          <svg class="ico-sm" style="width:10px;height:10px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    `).join('');
+
+    card.innerHTML = `
+      <div class="card-header">
+        <div class="card-name-wrap">
+          <input class="card-name-input" type="text" value="${esc(subj.name)}" placeholder="Subject ${idx + 1}" aria-label="Subject name"
+            oninput="inlineRenameSubject(${idx}, this.value)">
+          ${subj.retake ? `<span class="pill pill-retake">RETAKE (${esc(subj.oldGrade)})</span>` : ''}
+        </div>
+        <div class="card-pills">
+          <span class="pill pill-cr">${subj.credits}CR</span>
+          <select class="pill-tgt-select" aria-label="Target grade" onchange="inlineSetTargetGrade(${idx}, this.value)">
+            ${GRADE_OPTIONS.map(g => `<option value="${g}" ${g === subj.targetGrade ? 'selected' : ''}>${g}</option>`).join('')}
+          </select>
+          <span class="pill pill-max" id="maxpill-${idx}">−${ml} max</span>
+        </div>
+        <button class="card-edit-btn ${isEditing ? 'active' : ''}" onclick="toggleEdit(${idx})" title="Edit grading types" aria-label="Edit grading types">
+          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        </button>
+      </div>
+      <div class="card-body ${isEditing ? 'edit-mode' : ''}" id="body-${idx}">
+        <div class="slots-grid" id="grid-${idx}">${slotsHTML}</div>
+        <div class="add-source-row">
+          <input class="add-source-input" type="text" id="new-src-${idx}" placeholder="New grading type (e.g. Lab 2)" onkeydown="if(event.key==='Enter')addSource(${idx})">
+          <button class="add-source-btn" onclick="addSource(${idx})">
+            <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add
+          </button>
+        </div>
+        <div class="card-footer">
+          <div class="cf-stat"><div class="cf-label">Lost</div><div class="cf-value" id="lost-${idx}">0.0</div></div>
+          <div class="cf-stat"><div class="cf-label">Budget Left</div><div class="cf-value ${urgency}" id="rem-${idx}">${ml.toFixed(1)}</div></div>
+          <div class="cf-stat"><div class="cf-label">Grade</div><div class="cf-value safe" id="grade-${idx}">${esc(subj.targetGrade)} (100%)</div></div>
+        </div>
+        <div class="budget-bar-wrap"><div class="budget-bar" id="bar-${idx}" style="width:0%"></div></div>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+
+  restoreMarks();
+  update();
+}
+
+function restoreMarks() {
+  ST.subjects.forEach((subj, idx) => {
+    const saved = ST.marks[idx] || {};
+    subj.sources.forEach((_, s) => {
+      const el = document.getElementById(`slot-${idx}-${s}`);
+      if (el && saved[s] !== undefined) el.value = saved[s];
+    });
+  });
+}
+
+// ─── HISTORY & SVG TREND CHART ────────────────────────────
+function renderHistory() {
+  const card = document.getElementById('history-card');
+  const list = document.getElementById('hist-list');
+  const svg  = document.getElementById('trend-svg');
+  const cnt  = document.getElementById('hist-count');
+  if (!ST.history.length) {
+    card.classList.remove('show');
+    return;
+  }
+  card.classList.add('show');
+  cnt.textContent = `${ST.history.length} term${ST.history.length === 1 ? '' : 's'}`;
+
+  list.innerHTML = ST.history.map((h, i) => `
+    <div class="hist-row">
+      <span><strong>${esc(h.label)}</strong> · ${h.termCr} CR</span>
+      <span>Term ${fmt3(h.termGpa)} · Cum ${fmt3(h.cumGpa)}</span>
+      <button class="hist-del" onclick="deleteHistory(${i})" title="Delete term" aria-label="Delete term">
+        <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  `).join('');
+
+  // Render inline SVG line chart
+  const W = 320, H = 110, padL = 28, padR = 12, padT = 12, padB = 22;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const n = ST.history.length;
+  const xPos = i => n === 1 ? padL + plotW / 2 : padL + (i / (n - 1)) * plotW;
+  const yPos = g => padT + plotH - (clamp(g, 0, 4) / 4) * plotH;
+
+  const gridLines = [0, 1, 2, 3, 4].map(g =>
+    `<line x1="${padL}" y1="${yPos(g)}" x2="${W - padR}" y2="${yPos(g)}" stroke="#ddd4c2" stroke-width="1"/>` +
+    `<text x="${padL - 4}" y="${yPos(g) + 3}" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="8" fill="#888">${g}.0</text>`
+  ).join('');
+
+  const termPts = ST.history.map((h, i) => `${xPos(i)},${yPos(h.termGpa)}`).join(' ');
+  const cumPts  = ST.history.map((h, i) => `${xPos(i)},${yPos(h.cumGpa)}`).join(' ');
+
+  const dots = ST.history.map((h, i) =>
+    `<circle cx="${xPos(i)}" cy="${yPos(h.termGpa)}" r="3.2" fill="#e67e22"/>` +
+    `<circle cx="${xPos(i)}" cy="${yPos(h.cumGpa)}" r="3.2" fill="#1a1a1a"/>` +
+    `<text x="${xPos(i)}" y="${H - 6}" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="7.5" fill="#666">${esc(h.label.slice(0, 10))}</text>`
+  ).join('');
+
+  svg.innerHTML = gridLines +
+    (n > 1 ? `<polyline fill="none" stroke="#e67e22" stroke-width="1.8" stroke-dasharray="3,2" points="${termPts}"/>` : '') +
+    (n > 1 ? `<polyline fill="none" stroke="#1a1a1a" stroke-width="2" points="${cumPts}"/>` : '') +
+    dots +
+    `<rect x="${padL}" y="0" width="8" height="3" fill="#1a1a1a"/><text x="${padL + 11}" y="4" font-family="IBM Plex Mono,monospace" font-size="7.5" fill="#555">Cum</text>` +
+    `<rect x="${padL + 40}" y="0" width="8" height="3" fill="#e67e22"/><text x="${padL + 51}" y="4" font-family="IBM Plex Mono,monospace" font-size="7.5" fill="#555">Term</text>`;
+}
+
+function deleteHistory(i) {
+  if (!confirm(`Delete "${ST.history[i].label}" from history?`)) return;
+  ST.history.splice(i, 1);
+  save();
+  renderHistory();
+  showToast('Removed from history');
+}
+
+// ─── EDIT MODE (grading types) ────────────────────────────
+function toggleEdit(idx) {
+  editingIdx = (editingIdx === idx) ? null : idx;
+  renderCards();
+  if (editingIdx === idx) showToast('Tap label to rename · X to remove');
+}
+
+function renameSource(idx, s) {
+  if (editingIdx !== idx) return;
+  const cur = ST.subjects[idx].sources[s];
+  const name = prompt(`Rename "${cur}":`, cur);
+  if (name && name.trim() && name.trim() !== cur) {
+    collectMarks();
+    ST.subjects[idx].sources[s] = name.trim();
+    renderCards(); save();
+    showToast(`Renamed to "${name.trim()}"`);
+  }
+}
+
+function removeSource(idx, s) {
+  if (ST.subjects[idx].sources.length <= 1) { showToast('Need at least 1 grading type'); return; }
+  collectMarks();
+  const old = ST.marks[idx] || {};
+  const newM = {};
+  let ni = 0;
+  ST.subjects[idx].sources.forEach((_, oi) => { if (oi !== s) newM[ni++] = old[oi] || ''; });
+  ST.marks[idx] = newM;
+  ST.subjects[idx].sources.splice(s, 1);
+  renderCards(); save();
+}
+
+function addSource(idx) {
+  const input = document.getElementById(`new-src-${idx}`);
+  const name = (input?.value || '').trim();
+  if (!name) { showToast('Enter a grading type name'); input?.focus(); return; }
+  collectMarks();
+  ST.subjects[idx].sources.push(name);
+  editingIdx = idx;
+  renderCards(); save();
+  showToast(`Added "${name}"`);
+}
+
+// ─── ADD / REMOVE SUBJECTS ────────────────────────────────
+function addSubject() {
+  const input = document.getElementById('new-subj-name');
+  const name = (input?.value || '').trim();
+  if (!name) { showToast('Enter a subject name'); input?.focus(); return; }
+  collectMarks();
+  ST.subjects.push(normalizeSubject({
+    name,
+    credits: 3,
+    targetGrade: 'B+',
+    retake: false,
+    oldGrade: 'F',
+    sources: [...DEFAULT_SOURCES]
+  }));
+  input.value = '';
+  renderCards();
+  save();
+  populateDrawerSubjects();
+  showToast(`Added "${name}"`);
+}
+
+function removeSubject(idx) {
+  if (ST.subjects.length <= 1) { showToast('Need at least 1 subject'); return; }
+  if (!confirm(`Remove "${ST.subjects[idx].name}"?`)) return;
+  collectMarks();
+  const newMarks = {};
+  ST.subjects.forEach((_, i) => {
+    if (i < idx) newMarks[i] = ST.marks[i] || {};
+    else if (i > idx) newMarks[i - 1] = ST.marks[i] || {};
+  });
+  ST.marks = newMarks;
+  ST.subjects.splice(idx, 1);
+  if (editingIdx === idx) editingIdx = null;
+  else if (editingIdx > idx) editingIdx--;
+  renderCards();
+  save();
+  populateDrawerSubjects();
+  showToast('Subject removed');
+}
+
+// ─── PORTAL PARSER ────────────────────────────────────────
+function importFromPortal() {
+  const text = (document.getElementById('portal-paste').value || '').trim();
+  if (!text) { showToast('Paste the portal text first'); return; }
+  const cumMatch  = text.match(/cumulative\s*gpa\s*[=:]?\s*(-?\d+(?:\.\d+)?)/i);
+  const lastMatch = text.match(/last\s*term\s*gpa\s*[=:]?\s*(-?\d+(?:\.\d+)?)/i);
+  const crMatch   = text.match(/total\s*credits?\s*[=:]?\s*(\d+(?:\.\d+)?)/i);
+
+  if (!cumMatch && !lastMatch && !crMatch) {
+    showToast('Could not find GPA/Credits lines');
+    return;
+  }
+  if (cumMatch)  ST.term.cumGpa = clamp(parseFloat(cumMatch[1]), 0, 4);
+  if (crMatch)   ST.term.priorCr = Math.round(clamp(parseFloat(crMatch[1]), 0, 300));
+  if (lastMatch) {
+    const v = parseFloat(lastMatch[1]);
+    ST.term.lastTermGpa = v < 0 ? -1 : clamp(v, 0, 4);
+  }
+  syncSettingsInputs();
+  update();
+  save();
+  showToast('Portal values imported');
+}
+
+// ─── SETTINGS DRAWER ──────────────────────────────────────
+function syncSettingsInputs() {
+  document.getElementById('s-label').value   = ST.term.label;
+  document.getElementById('s-cumgpa').value  = ST.term.cumGpa;
+  document.getElementById('s-priorcr').value = ST.term.priorCr;
+  document.getElementById('s-lastgpa').value = ST.term.lastTermGpa;
+  document.getElementById('s-termcr').value  = activeCredits();
+  document.getElementById('s-target').value  = ST.term.target;
+}
+
+function openDrawer() {
+  syncSettingsInputs();
+  populateDrawerSubjects();
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('drawer-overlay').classList.add('open');
+}
+
+function populateDrawerSubjects() {
+  const list = document.getElementById('subj-settings-list');
+  list.innerHTML = '';
+  ST.subjects.forEach((subj, idx) => {
+    const div = document.createElement('div');
+    div.className = 'subj-card';
+    div.innerHTML = `
+      <div class="subj-card-header">
+        <div class="subj-card-name" id="dsn-${idx}">${esc(subj.name || `Subject ${idx + 1}`)}</div>
+        <button class="subj-delete-btn" onclick="removeSubject(${idx})">
+          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          Remove
+        </button>
+      </div>
+      <div class="subj-row">
+        <span class="subj-lbl">Name</span>
+        <input class="subj-val" type="text" value="${esc(subj.name)}"
+          oninput="ST.subjects[${idx}].name=this.value.trim()||ST.subjects[${idx}].name; document.getElementById('dsn-${idx}').textContent=this.value||'...'; applySettings()">
+      </div>
+      <div class="subj-row">
+        <span class="subj-lbl">Credits</span>
+        <input class="subj-val" type="number" min="1" max="10" step="1" value="${subj.credits}"
+          oninput="updateSubjectCredits(${idx}, this)">
+      </div>
+      <div class="subj-row">
+        <span class="subj-lbl">Target</span>
+        <select class="grade-sel" onchange="ST.subjects[${idx}].targetGrade=this.value; applySettings()">
+          ${GRADE_OPTIONS.map(g => `<option value="${g}" ${g === subj.targetGrade ? 'selected' : ''}>${g} (${GRADE_POINTS[g].toFixed(1)})</option>`).join('')}
+        </select>
+      </div>
+      <div class="subj-row">
+        <span class="subj-lbl">Retake</span>
+        <div class="retake-wrap">
+          <input type="checkbox" id="rt-${idx}" ${subj.retake ? 'checked' : ''} onchange="ST.subjects[${idx}].retake=this.checked; populateDrawerSubjects(); applySettings()">
+          <label for="rt-${idx}">Replaces old grade</label>
+          ${subj.retake ? `
+            <select class="grade-sel" style="max-width:90px" onchange="ST.subjects[${idx}].oldGrade=this.value; applySettings()">
+              ${GRADE_OPTIONS.map(g => `<option value="${g}" ${g === subj.oldGrade ? 'selected' : ''}>Old: ${g}</option>`).join('')}
+            </select>
+          ` : ''}
+        </div>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function updateSubjectCredits(idx, el) {
+  if (el.value === '') return;
+  const v = Math.round(clamp(parseInt(el.value, 10) || 1, 1, 10));
+  if (String(v) !== el.value) el.value = String(v);
+  ST.subjects[idx].credits = v;
+  applySettings();
+}
+
+function closeDrawer() {
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('drawer-overlay').classList.remove('open');
+}
+
+function applySettings() {
+  const lblEl  = document.getElementById('s-label');
+  const cumEl  = document.getElementById('s-cumgpa');
+  const prCrEl = document.getElementById('s-priorcr');
+  const lastEl = document.getElementById('s-lastgpa');
+  const tgtEl  = document.getElementById('s-target');
+
+  ST.term.label = (lblEl.value || '').trim() || DEFAULT_TERM.label;
+
+  if (cumEl.value !== '') {
+    const v = clamp(parseFloat(cumEl.value), 0, 4);
+    if (Number(cumEl.value) !== v) cumEl.value = String(v);
+    ST.term.cumGpa = v;
+  }
+  if (prCrEl.value !== '') {
+    const v = Math.round(clamp(parseFloat(prCrEl.value), 0, 300));
+    if (Number(prCrEl.value) !== v) prCrEl.value = String(v);
+    ST.term.priorCr = v;
+  }
+  if (lastEl.value !== '') {
+    const raw = parseFloat(lastEl.value);
+    const v = raw < 0 ? -1 : clamp(raw, 0, 4);
+    if (Number(lastEl.value) !== v) lastEl.value = String(v);
+    ST.term.lastTermGpa = v;
+  }
+  if (tgtEl.value !== '') {
+    const v = clamp(parseFloat(tgtEl.value), 0, 4);
+    if (Number(tgtEl.value) !== v) tgtEl.value = String(v);
+    ST.term.target = v;
+  }
+
+  collectMarks();
+  renderCards();
+  save();
+}
+
+// ─── ARCHIVE TERM ─────────────────────────────────────────
+// ─── INLINE MAIN-INTERFACE EDITING ────────────────────────
+function inlineRenameSubject(idx, val) {
+  ST.subjects[idx].name = val.trim();
+  const dsn = document.getElementById(`dsn-${idx}`);
+  if (dsn) dsn.textContent = val.trim() || `Subject ${idx + 1}`;
+  save();
+}
+
+function inlineSetTargetGrade(idx, grade) {
+  if (!GRADE_OPTIONS.includes(grade)) return;
+  ST.subjects[idx].targetGrade = grade;
+  update();
+  save();
+}
+
+function nextTermLabel(label) {
+  const m = String(label || '').match(/^(.*?)(\d+)(\s*)$/);
+  if (m) return `${m[1]}${parseInt(m[2], 10) + 1}${m[3]}`;
+  return `${label} (Next)`;
+}
+
+function newSemester() {
+  collectMarks();
+  let totalQP = 0, totalCr = 0, retakeReplacedQP = 0, retakeCr = 0;
+  ST.subjects.forEach((subj, idx) => {
+    let lost = 0;
+    subj.sources.forEach((_, s) => {
+      lost += clamp(parseFloat(ST.marks[idx]?.[s] || 0), 0, 100);
+    });
+    const gi = getGradeInfo(clamp(100 - lost, 0, 100));
+    totalQP += gi.points * subj.credits;
+    totalCr += subj.credits;
+    if (subj.retake && ST.term.priorCr > 0) {
+      retakeCr += subj.credits;
+      retakeReplacedQP += (GRADE_POINTS[subj.oldGrade] || 0) * subj.credits;
+    }
+  });
+  const termGpa = totalCr > 0 ? totalQP / totalCr : 0;
+  const newCum  = computeCumulative(totalQP, totalCr, retakeReplacedQP, retakeCr);
+  const newTotalCr = (ST.term.priorCr - Math.min(retakeCr, ST.term.priorCr)) + totalCr;
+
+  if (!confirm(`Save "${ST.term.label}" (Term GPA ${fmt3(termGpa)} · ${totalCr} CR) to history and start a new semester with 6 blank subjects?\n\nNew Cumulative GPA: ${fmt3(newCum)} (${newTotalCr} CR)`)) return;
+
+  ST.history.push({
+    label: ST.term.label,
+    termGpa: parseFloat(fmt3(termGpa)),
+    cumGpa: parseFloat(fmt3(newCum)),
+    termCr: totalCr,
+    totalCr: newTotalCr,
+    subjects: deepCopy(ST.subjects),
+    marks: deepCopy(ST.marks)
+  });
+  ST.term.label = nextTermLabel(ST.term.label);
+  ST.term.cumGpa = parseFloat(fmt3(newCum));
+  ST.term.priorCr = newTotalCr;
+  ST.term.lastTermGpa = parseFloat(fmt3(termGpa));
+  ST.subjects = Array.from({length: 6}, () => normalizeSubject({
+    name: '',
+    credits: 3,
+    targetGrade: 'B+',
+    retake: false,
+    oldGrade: 'F',
+    sources: [...DEFAULT_SOURCES]
+  }));
+  ST.marks = {};
+  editingIdx = null;
+
+  syncSettingsInputs();
+  renderCards();
+  renderHistory();
+  save();
+  showToast('Semester saved · 6 blank subjects ready');
+}
+
+function archiveTerm() {
+  collectMarks();
+  let totalQP = 0, totalCr = 0, retakeReplacedQP = 0, retakeCr = 0;
+  ST.subjects.forEach((subj, idx) => {
+    let lost = 0;
+    subj.sources.forEach((_, s) => {
+      lost += clamp(parseFloat(ST.marks[idx]?.[s] || 0), 0, 100);
+    });
+    const gi = getGradeInfo(clamp(100 - lost, 0, 100));
+    totalQP += gi.points * subj.credits;
+    totalCr += subj.credits;
+    if (subj.retake && ST.term.priorCr > 0) {
+      retakeCr += subj.credits;
+      retakeReplacedQP += (GRADE_POINTS[subj.oldGrade] || 0) * subj.credits;
+    }
+  });
+  const termGpa = totalCr > 0 ? totalQP / totalCr : 0;
+  const newCum  = computeCumulative(totalQP, totalCr, retakeReplacedQP, retakeCr);
+  const newTotalCr = (ST.term.priorCr - Math.min(retakeCr, ST.term.priorCr)) + totalCr;
+
+  if (!confirm(`Archive "${ST.term.label}" (Term GPA ${fmt3(termGpa)} · ${totalCr} CR) and update Cumulative GPA to ${fmt3(newCum)} (${newTotalCr} CR)?`)) return;
+
+  ST.history.push({
+    label: ST.term.label,
+    termGpa: parseFloat(fmt3(termGpa)),
+    cumGpa: parseFloat(fmt3(newCum)),
+    termCr: totalCr,
+    totalCr: newTotalCr
+  });
+  ST.term.cumGpa = parseFloat(fmt3(newCum));
+  ST.term.priorCr = newTotalCr;
+  ST.term.lastTermGpa = parseFloat(fmt3(termGpa));
+  ST.marks = {};
+  ST.subjects.forEach(s => { s.retake = false; });
+
+  syncSettingsInputs();
+  renderCards();
+  renderHistory();
+  save();
+  showToast('Term archived & cumulative updated');
+}
+
+// ─── BACKUP & SYNC ────────────────────────────────────────
+function exportJSON() {
+  collectMarks();
+  const blob = new Blob([JSON.stringify(ST, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `cufe-gpa-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Backup JSON downloaded');
+}
+
+function importJSON(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result));
+      ST = normalizeState(parsed);
+      editingIdx = null;
+      syncSettingsInputs();
+      populateDrawerSubjects();
+      renderCards();
+      renderHistory();
+      save();
+      showToast('Backup imported');
+    } catch {
+      showToast('Invalid JSON backup file');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function copySyncLink() {
+  collectMarks();
+  try {
+    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(ST))));
+    const link = `${window.location.origin}${window.location.pathname}#data=${encodeURIComponent(b64)}`;
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(link).then(() => showToast('Sync link copied')).catch(() => prompt('Copy this sync link:', link));
+    } else {
+      prompt('Copy this sync link:', link);
+    }
+  } catch {
+    showToast('Could not generate link');
+  }
+}
+
+// ─── RESET ────────────────────────────────────────────────
+function resetMarks() {
+  if (!confirm('Clear all entered marks?')) return;
+  ST.marks = {};
+  renderCards(); save();
+  closeDrawer(); showToast('Marks cleared');
+}
+
+function resetEverything() {
+  if (!confirm('Reset ALL settings, history, and marks to defaults?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(LEGACY_KEY);
+  ST = normalizeState({subjects: deepCopy(DEFAULT_SUBJECTS), term: {...DEFAULT_TERM}, marks: {}, history: []});
+  editingIdx = null;
+  closeDrawer(); renderCards(); renderHistory(); showToast('Reset to defaults');
+}
+
+// ─── TOAST ────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ─── INIT ─────────────────────────────────────────────────
+load();
+renderCards();
+renderHistory();
+checkHashImport();
+
+// ─── PWA ──────────────────────────────────────────────────
+let dp = null;
+const banner = document.getElementById('install-banner');
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); dp = e; banner.classList.remove('hidden'); });
+document.getElementById('install-btn').addEventListener('click', async () => {
+  if (dp) { dp.prompt(); const {outcome} = await dp.userChoice; dp = null; banner.classList.add('hidden'); if (outcome === 'accepted') showToast('Added to home screen!'); }
+});
+document.getElementById('install-close').addEventListener('click', () => banner.classList.add('hidden'));
+if (/iPad|iPhone|iPod/.test(navigator.userAgent) && !window.matchMedia('(display-mode: standalone)').matches)
+  document.getElementById('ios-instructions').classList.add('show');
+
+if ('serviceWorker' in navigator) {
+  const sw = `const C='gpa-v6';self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll([self.location.href]))));self.addEventListener('fetch',e=>e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request))));`;
+  navigator.serviceWorker.register(URL.createObjectURL(new Blob([sw], {type:'application/javascript'}))).catch(() => {});
+}
+</script>
+
+<script>
+(function(){
+  const m={name:"GPA Tracker — CUFE",short_name:"GPA Tracker",start_url:".",display:"standalone",background_color:"#1a1a1a",theme_color:"#1a1a1a",orientation:"portrait",icons:[{src:"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='80' fill='%231a1a1a'/><text y='380' x='60' font-size='340' font-family='monospace' font-weight='bold' fill='%23f5f0e8'>G</text></svg>",sizes:"512x512",type:"image/svg+xml",purpose:"any maskable"}]};
+  const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/json'}));
+  document.head.appendChild(l);
+})();
+</script>
+</body>
+</html>
